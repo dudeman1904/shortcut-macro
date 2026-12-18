@@ -3,17 +3,12 @@
 #include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <gdr/gdr.hpp>
+#include <algorithm>
 
 using namespace geode::prelude;
 
-struct MacroInput : gdr::Input<MacroInput> {
-    MacroInput() = default;
-    MacroInput(int frame, PlayerButton button, bool player2, bool down)
-        : Input(frame, button, player2, down) {}
-};
-
-struct MacroReplay : gdr::Replay<MacroReplay, MacroInput> {
-    MacroReplay() : Replay("TildeMacro", "1.0.0") {}
+struct MacroReplay : gdr::Replay<MacroReplay, gdr::Input<>> {
+    MacroReplay() : Replay("ShortcutMacro", 1) {}
 };
 
 namespace {
@@ -44,6 +39,11 @@ namespace {
         }
 
         g_replay = std::move(res.unwrap());
+
+        // GDR stores P1 inputs then P2 inputs, so sort by frame after loading.
+        std::stable_sort(g_replay.inputs.begin(), g_replay.inputs.end(),
+            [](auto const& a, auto const& b) { return a.frame < b.frame; });
+
         g_loaded = true;
         log::info("Tilde Macro: loaded {} inputs", g_replay.inputs.size());
     }

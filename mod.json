@@ -18,6 +18,26 @@
       "control": {
         "filters": [{ "files": ["*.gdr2"], "description": "GDR2 macro" }]
       }
+    },
+    "show-indicator": {
+      "type": "bool",
+      "name": "Show status indicator",
+      "description": "Show a small popup when the macro loads, starts or stops.",
+      "default": true
+    },
+    "key-code": {
+      "type": "int",
+      "name": "Trigger key code",
+      "description": "Key that starts and stops the macro. 192 is the ~ key on US keyboards.",
+      "default": 192,
+      "min": 1,
+      "max": 255
+    },
+    "debug-keys": {
+      "type": "bool",
+      "name": "Debug: show key codes",
+      "description": "Show the code of every key you press. Use this to find the right trigger key code.",
+      "default": false
     }
   }
 }

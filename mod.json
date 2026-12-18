@@ -1,15 +1,14 @@
 {
   "geode": "4.6.0",
   "gd": {
-    "win": "2.2081",
-    "mac": "2.2081"
+    "win": "2.2081"
   },
   "version": "v1.0.0",
-  "id": "yourname.tilde-macro",
+  "id": "dudeman.shortcut-macro",
   "name": "Tilde Macro",
-  "developer": "yourname",
+  "developer": "dudeman",
   "description": "Press ~ to play a preloaded GDR2 macro.",
-  "repository": "https://github.com/yourname/tilde-macro",
+  "repository": "https://github.com/dudeman1904/shortcut-macro",
   "settings": {
     "macro-file": {
       "type": "file",

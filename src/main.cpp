@@ -11,15 +11,18 @@ struct MacroReplay : gdr::Replay<MacroReplay, gdr::Input<>> {
     MacroReplay() : Replay("ShortcutMacro", 1) {}
 };
 
-// The ~ key (Windows virtual key 0xC0, the key left of 1 on US keyboards).
-constexpr auto TILDE_KEY = static_cast<enumKeyCodes>(0xC0);
-
 namespace {
     bool g_loaded = false;
     bool g_playing = false;
     size_t g_index = 0;
     int g_lastFrame = -1;
     MacroReplay g_replay;
+
+    // Small popup, controlled by the "Show status indicator" setting.
+    void notify(std::string const& msg, NotificationIcon icon = NotificationIcon::Info) {
+        if (!Mod::get()->getSettingValue<bool>("show-indicator")) return;
+        Notification::create(msg, icon, 1.5f)->show();
+    }
 
     // The GDR result type differs between versions, so check it generically.
     template <typename R>
@@ -30,8 +33,9 @@ namespace {
         else return true;
     }
 
-    // Loads the file chosen in the mod settings. Silent apart from the log.
-    void loadMacro() {
+    // Loads the file chosen in the mod settings.
+    // announce = show a popup with the result (false at game startup).
+    void loadMacro(bool announce) {
         g_loaded = false;
         g_playing = false;
 
@@ -41,12 +45,14 @@ namespace {
         auto data = file::readBinary(path);
         if (!data) {
             log::warn("Tilde Macro: couldn't read {}", path.string());
+            if (announce) notify("Macro: couldn't read file", NotificationIcon::Error);
             return;
         }
 
         auto res = MacroReplay::importData(data.unwrap());
         if (!resultOk(res)) {
             log::warn("Tilde Macro: invalid GDR2 file {}", path.string());
+            if (announce) notify("Macro: invalid GDR2 file", NotificationIcon::Error);
             return;
         }
 
@@ -58,31 +64,42 @@ namespace {
 
         g_loaded = true;
         log::info("Tilde Macro: loaded {} inputs", g_replay.inputs.size());
+        if (announce) notify(fmt::format("Macro loaded ({} inputs)", g_replay.inputs.size()), NotificationIcon::Success);
     }
 }
 
 // Load at startup and reload whenever the setting changes.
 $execute {
-    loadMacro();
+    loadMacro(false);
     listenForSettingChanges<std::filesystem::path>("macro-file", [](std::filesystem::path) {
-        loadMacro();
+        loadMacro(true);
     });
 }
 
 class $modify(TildeKeys, CCKeyboardDispatcher) {
     bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool repeat, double timestamp) {
-        if (key == TILDE_KEY && down && !repeat) {
-            auto pl = PlayLayer::get();
-            if (pl && g_loaded) {
-                if (g_playing) {
+        if (down && !repeat) {
+            if (Mod::get()->getSettingValue<bool>("debug-keys")) {
+                Notification::create(fmt::format("Key code: {}", static_cast<int>(key)), NotificationIcon::Info, 0.8f)->show();
+            }
+
+            if (static_cast<int64_t>(key) == Mod::get()->getSettingValue<int64_t>("key-code")) {
+                auto pl = PlayLayer::get();
+                if (!pl) {
+                    notify("Macro: not in a level", NotificationIcon::Warning);
+                } else if (!g_loaded) {
+                    notify("Macro: no macro loaded (pick a file in settings)", NotificationIcon::Warning);
+                } else if (g_playing) {
                     g_playing = false;
+                    notify("Macro stopped", NotificationIcon::Info);
                 } else {
                     g_playing = true;
                     g_index = 0;
                     g_lastFrame = -1;
                     pl->resetLevelFromStart();
+                    notify("Macro playing", NotificationIcon::Success);
                 }
-                return true;
+                if (pl && g_loaded) return true;
             }
         }
         return CCKeyboardDispatcher::dispatchKeyboardMSG(key, down, repeat, timestamp);

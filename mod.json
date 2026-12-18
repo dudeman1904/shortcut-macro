@@ -1,0 +1,24 @@
+{
+  "geode": "4.6.0",
+  "gd": {
+    "win": "2.2081",
+    "mac": "2.2081"
+  },
+  "version": "v1.0.0",
+  "id": "yourname.tilde-macro",
+  "name": "Tilde Macro",
+  "developer": "yourname",
+  "description": "Press ~ to play a preloaded GDR2 macro.",
+  "repository": "https://github.com/yourname/tilde-macro",
+  "settings": {
+    "macro-file": {
+      "type": "file",
+      "name": "Macro file",
+      "description": "The .gdr2 file to play. It loads as soon as you pick it.",
+      "default": "",
+      "control": {
+        "filters": [{ "files": ["*.gdr2"], "description": "GDR2 macro" }]
+      }
+    }
+  }
+}

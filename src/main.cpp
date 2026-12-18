@@ -11,12 +11,24 @@ struct MacroReplay : gdr::Replay<MacroReplay, gdr::Input<>> {
     MacroReplay() : Replay("ShortcutMacro", 1) {}
 };
 
+// The ~ key (Windows virtual key 0xC0, the key left of 1 on US keyboards).
+constexpr auto TILDE_KEY = static_cast<enumKeyCodes>(0xC0);
+
 namespace {
     bool g_loaded = false;
     bool g_playing = false;
     size_t g_index = 0;
     int g_lastFrame = -1;
     MacroReplay g_replay;
+
+    // The GDR result type differs between versions, so check it generically.
+    template <typename R>
+    bool resultOk(R const& r) {
+        if constexpr (requires { r.isOk(); }) return r.isOk();
+        else if constexpr (requires { r.has_value(); }) return r.has_value();
+        else if constexpr (requires { static_cast<bool>(r); }) return static_cast<bool>(r);
+        else return true;
+    }
 
     // Loads the file chosen in the mod settings. Silent apart from the log.
     void loadMacro() {
@@ -33,7 +45,7 @@ namespace {
         }
 
         auto res = MacroReplay::importData(data.unwrap());
-        if (!res) {
+        if (!resultOk(res)) {
             log::warn("Tilde Macro: invalid GDR2 file {}", path.string());
             return;
         }
@@ -59,7 +71,7 @@ $execute {
 
 class $modify(TildeKeys, CCKeyboardDispatcher) {
     bool dispatchKeyboardMSG(enumKeyCodes key, bool down, bool repeat, double timestamp) {
-        if (key == KEY_Tilde && down && !repeat) {
+        if (key == TILDE_KEY && down && !repeat) {
             auto pl = PlayLayer::get();
             if (pl && g_loaded) {
                 if (g_playing) {
@@ -78,8 +90,9 @@ class $modify(TildeKeys, CCKeyboardDispatcher) {
 };
 
 class $modify(TildeBase, GJBaseGameLayer) {
-    void processCommands(float dt) {
-        if (g_playing && PlayLayer::get() == this) {
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
+        auto* pl = static_cast<GJBaseGameLayer*>(PlayLayer::get());
+        if (g_playing && pl == static_cast<GJBaseGameLayer*>(this)) {
             int frame = m_gameState.m_currentProgress;
             if (frame < g_lastFrame) g_index = 0; // level restarted (e.g. after dying)
             g_lastFrame = frame;
@@ -91,7 +104,7 @@ class $modify(TildeBase, GJBaseGameLayer) {
                 g_index++;
             }
         }
-        GJBaseGameLayer::processCommands(dt);
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
     }
 };
 
